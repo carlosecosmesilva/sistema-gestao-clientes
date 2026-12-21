@@ -292,7 +292,7 @@
                                 "logotipo"
                             ]
                         },
-                        "description": "Faz upload do logotipo de um cliente"
+                        "description": "Envia o logotipo do cliente. Aceita arquivos PNG, JPG ou JPEG de até 5 MB; arquivos vazios, extensões não permitidas ou arquivos maiores retornam 400 Bad Request com mensagem em português. Cliente inexistente retorna 404."
                     },
                     "response": []
                 },
@@ -313,7 +313,7 @@
                                 "logotipo"
                             ]
                         },
-                        "description": "Obtém o logotipo de um cliente"
+                        "description": "Obtém o logotipo do cliente. Retorna 404 Not Found quando o cliente não existe ou ainda não possui logotipo."
                     },
                     "response": []
                 }

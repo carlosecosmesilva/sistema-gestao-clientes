@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.VisualStudio.TestPlatform.TestHost;
 using SistemaGestao.Application.DTOs;
 using SistemaGestao.Application.Repositories;
+using SistemaGestao.Application.Services;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -328,6 +329,93 @@ namespace SistemaGestao.API.IntegrationTests
 
         #endregion
 
+        #region POST/GET /api/clientes/{id}/logotipo
+
+        [Theory]
+        [InlineData("logo.png")]
+        [InlineData("logo.jpg")]
+        [InlineData("logo.jpeg")]
+        [InlineData("LOGO.PNG")]
+        public async Task PostLogotipo_ComArquivoValido_DeveAtualizarEPermitirDownload(string nomeArquivo)
+        {
+            var servico = new ClienteServiceDeTeste();
+            using var testFactory = CriarFactoryComServico(servico);
+            using var client = testFactory.CreateClient();
+            client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", await ObterTokenAsync());
+            var imagem = Encoding.UTF8.GetBytes("imagem PNG de teste");
+
+            using var content = CriarConteudoLogotipo(nomeArquivo, imagem);
+            var uploadResponse = await client.PostAsync("/api/clientes/1/logotipo", content);
+
+            uploadResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            servico.Logotipo.Should().BeEquivalentTo(imagem);
+
+            var downloadResponse = await client.GetAsync("/api/clientes/1/logotipo");
+            downloadResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await downloadResponse.Content.ReadAsByteArrayAsync()).Should().BeEquivalentTo(imagem);
+        }
+
+        [Theory]
+        [InlineData("logo.gif", 4, "Formato de logotipo inválido")]
+        [InlineData("logo.png", 0, "não pode estar vazio")]
+        [InlineData("logo.png", 5242881, "no máximo 5 MB")]
+        public async Task PostLogotipo_ComArquivoInvalido_DeveRetornarBadRequest(
+            string nomeArquivo,
+            int tamanho,
+            string mensagemEsperada)
+        {
+            using var testFactory = CriarFactoryComServico(new ClienteServiceDeTeste());
+            using var client = testFactory.CreateClient();
+            client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", await ObterTokenAsync());
+            using var content = CriarConteudoLogotipo(nomeArquivo, new byte[tamanho]);
+
+            var response = await client.PostAsync("/api/clientes/1/logotipo", content);
+
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain(mensagemEsperada);
+        }
+
+        [Fact]
+        public async Task PostLogotipo_SemArquivo_DeveRetornarBadRequest()
+        {
+            using var testFactory = CriarFactoryComServico(new ClienteServiceDeTeste());
+            using var client = testFactory.CreateClient();
+            client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", await ObterTokenAsync());
+            using var content = new MultipartFormDataContent
+            {
+                { new StringContent("Empresa"), "Nome" }
+            };
+
+            var response = await client.PostAsync("/api/clientes/1/logotipo", content);
+
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadAsStringAsync()).Should().Contain("obrigatório");
+        }
+
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public async Task GetLogotipo_QuandoClienteOuLogotipoNaoExiste_DeveRetornarNotFound(
+            bool clienteExiste,
+            bool possuiLogotipo)
+        {
+            byte[]? logotipo = possuiLogotipo ? [1, 2, 3] : null;
+            using var testFactory = CriarFactoryComServico(
+                new ClienteServiceDeTeste(clienteExiste, logotipo));
+            using var client = testFactory.CreateClient();
+            client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", await ObterTokenAsync());
+
+            var response = await client.GetAsync("/api/clientes/1/logotipo");
+
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        }
+
+        #endregion
+
         #region PUT /api/clientes/{id} (Atualizar)
 
         [Fact]
@@ -435,6 +523,63 @@ namespace SistemaGestao.API.IntegrationTests
         #endregion
 
         #region Métodos Auxiliares
+
+        private WebApplicationFactory<Program> CriarFactoryComServico(IClienteService service)
+        {
+            return factory.WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IClienteService>();
+                    services.AddSingleton(service);
+                });
+            });
+        }
+
+        private static MultipartFormDataContent CriarConteudoLogotipo(string nomeArquivo, byte[] bytes)
+        {
+            var content = new MultipartFormDataContent();
+            content.Add(new ByteArrayContent(bytes), "logotipo", nomeArquivo);
+            return content;
+        }
+
+        private sealed class ClienteServiceDeTeste(bool clienteExiste = true, byte[]? logotipo = null)
+            : IClienteService
+        {
+            private readonly ClienteDetalheDto _cliente = new()
+            {
+                Id = 1,
+                Nome = "Empresa de teste",
+                Email = "teste@empresa.com",
+                Logotipo = logotipo
+            };
+
+            public byte[]? Logotipo => _cliente.Logotipo;
+
+            public Task<PaginacaoResultadoDto<ClienteResumoDto>> ObterTodosAsync(
+                string? nome,
+                int page,
+                int pageSize,
+                CancellationToken cancellationToken) => throw new NotImplementedException();
+
+            public Task<ClienteDetalheDto> ObterPorIdAsync(int id)
+            {
+                return Task.FromResult(clienteExiste && id == _cliente.Id ? _cliente : null!);
+            }
+
+            public Task<ClienteResultDto> CriarAsync(ClienteCreateDto dto) => throw new NotImplementedException();
+
+            public Task AtualizarAsync(ClienteDetalheDto dto)
+            {
+                if (!clienteExiste || dto.Id != _cliente.Id)
+                    throw new KeyNotFoundException("Cliente não encontrado.");
+
+                _cliente.Logotipo = dto.Logotipo;
+                return Task.CompletedTask;
+            }
+
+            public Task RemoverAsync(int id) => throw new NotImplementedException();
+        }
 
         private sealed class ClienteConsultaRepositoryDeTeste : IClienteConsultaRepository
         {

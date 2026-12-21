@@ -18,6 +18,9 @@ Solução .NET (`SistemaGestao.sln`) organizada em Clean Architecture / DDD:
 - **Idioma:** Mantenha nomes de classes, entidades e rotas em português conforme o padrão atual do repositório (`Cliente`, `Logradouro`, `ClientesController`); mensagens de validação e erro ao usuário em pt-BR.
 - **Segurança:** Não hardcode segredos ou connection strings em `appsettings.json`, `Program.cs` ou controllers (`AuthController`).
 - **Alterações de banco:** Sempre que modificar entidades ou mapeamentos no `ApplicationDbContext`, atualize ou comente o impacto em `docs/setup_banco.sql`.
+- **CQRS Simplificado:** Leitura (`Query`) deve usar **Entity Framework Core** com `AsNoTracking` e projeção direta para DTOs. Escrita (`Command`) deve usar **Dapper** executando as Stored Procedures definidas em `docs/setup_banco.sql` (`sp_AdicionarCliente`, `sp_AtualizarCliente`, `sp_ExcluirCliente`, `sp_AdicionarLogradouro`).
+- **BLOBs (`Logotipo`):** Nunca trafegue o campo `VARBINARY(MAX)` nas listagens; use carregamento sob demanda via endpoints específicos de logotipo (`/api/clientes/{id}/logotipo`).
+- **Stack de apoio:** Validações de domínio usam **FluentValidation**; mapeamentos de DTO usam **AutoMapper**; autenticação da API usa **JWT**.
 
 ## Testes e CI
 

@@ -9,6 +9,21 @@ on:
 jobs:
     test:
         runs-on: ubuntu-latest
+        env:
+            SQLSERVER_PASSWORD: ${{ format('CiRun{0}Passw0rd!', github.run_id) }}
+        services:
+            sqlserver:
+                image: mcr.microsoft.com/mssql/server:2022-latest
+                env:
+                    ACCEPT_EULA: Y
+                    MSSQL_SA_PASSWORD: ${{ format('CiRun{0}Passw0rd!', github.run_id) }}
+                ports:
+                    - 1433:1433
+                options: >-
+                    --health-cmd "bash -c '</dev/tcp/127.0.0.1/1433'"
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 12
 
         steps:
             - name: Checkout código
@@ -17,7 +32,22 @@ jobs:
             - name: Setup .NET
               uses: actions/setup-dotnet@v4
               with:
-                  dotnet-version: "8.0.x"
+                  dotnet-version: "10.0.x"
+
+            - name: Inicializar banco de dados para testes
+              run: |
+                  container_id="${{ job.services.sqlserver.id }}"
+                  for attempt in {1..30}; do
+                      if docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SQLSERVER_PASSWORD" -C -Q "SELECT 1" >/dev/null 2>&1; then
+                          break
+                      fi
+                      sleep 2
+                  done
+                  docker cp docs/setup_banco.sql "$container_id:/tmp/setup_banco.sql"
+                  docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U sa -P "$SQLSERVER_PASSWORD" -C -i /tmp/setup_banco.sql
+                  connection_string='Server=localhost,1433;Database=SistemaGestaoDB;User Id=sa;Pass'
+                  connection_string+="word=${SQLSERVER_PASSWORD};TrustServerCertificate=True;Encrypt=False;"
+                  printf 'ConnectionStrings__DefaultConnection=%s\n' "$connection_string" >> "$GITHUB_ENV"
 
             - name: Restaurar dependências
               run: dotnet restore SistemaGestao.sln

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SistemaGestao.Application.Repositories;
 using SistemaGestao.Domain.Interfaces;
 using SistemaGestao.Infra.Data.Context;
 using SistemaGestao.Infra.Data.Repositories;
@@ -17,6 +18,7 @@ namespace SistemaGestao.Infra.Data
                     b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
 
             services.AddScoped<IClienteRepository, ClienteRepository>();
+            services.AddScoped<IClienteConsultaRepository, ClienteConsultaRepository>();
             return services;
         }
     }

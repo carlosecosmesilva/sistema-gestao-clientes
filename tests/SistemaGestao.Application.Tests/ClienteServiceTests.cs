@@ -4,6 +4,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using FluentAssertions;
 using SistemaGestao.Application.DTOs;
+using SistemaGestao.Application.Repositories;
 using SistemaGestao.Application.Services;
 using SistemaGestao.Domain.Entities;
 using SistemaGestao.Domain.Interfaces;
@@ -21,13 +22,18 @@ namespace SistemaGestao.Application.Tests
     public class ClienteServiceTests
     {
         private readonly Mock<IClienteRepository> _repositoryMock = new();
+        private readonly Mock<IClienteConsultaRepository> _consultaRepositoryMock = new();
         private readonly Mock<IMapper> _mapperMock = new();
         private readonly Mock<IValidator<Cliente>> _validatorMock = new();
         private readonly ClienteService _service;
 
         public ClienteServiceTests()
         {
-            _service = new ClienteService(_repositoryMock.Object, _mapperMock.Object, _validatorMock.Object);
+            _service = new ClienteService(
+                _repositoryMock.Object,
+                _consultaRepositoryMock.Object,
+                _mapperMock.Object,
+                _validatorMock.Object);
         }
 
         #region Criar Cliente - Happy Path
@@ -116,50 +122,46 @@ namespace SistemaGestao.Application.Tests
         #region Obter Todos os Clientes
 
         [Fact]
-        public async Task ObterTodosAsync_ComClientesCadastrados_DeveRetornarLista()
+        public async Task ObterTodosAsync_ComFiltroEPaginacao_DeveRetornarItensEMetadados()
         {
             // Arrange
-            var clientes = new List<Cliente>
-            {
-                new Cliente("Empresa 1", "contato1@teste.com") { Id = 1 },
-                new Cliente("Empresa 2", "contato2@teste.com") { Id = 2 }
-            };
             var dtos = new List<ClienteResumoDto>
             {
-                new ClienteResumoDto { Id = 1, Nome = "Empresa 1", Email = "contato1@teste.com" },
                 new ClienteResumoDto { Id = 2, Nome = "Empresa 2", Email = "contato2@teste.com" }
             };
-
-            _repositoryMock.Setup(r => r.ObterTodosAsync()).ReturnsAsync(clientes);
-            _mapperMock.Setup(m => m.Map<IEnumerable<ClienteResumoDto>>(clientes)).Returns(dtos);
+            _consultaRepositoryMock
+                .Setup(r => r.ObterTodosAsync("Empresa", 2, 1, CancellationToken.None))
+                .ReturnsAsync(((IReadOnlyList<ClienteResumoDto>)dtos, 4));
 
             // Act
-            var result = await _service.ObterTodosAsync();
+            var result = await _service.ObterTodosAsync("Empresa", 2, 1, CancellationToken.None);
 
             // Assert
-            result.Should().NotBeNull();
-            result.Should().HaveCount(2);
-            result.First().Nome.Should().Be("Empresa 1");
-
-            _repositoryMock.Verify(r => r.ObterTodosAsync(), Times.Once);
-            _mapperMock.Verify(m => m.Map<IEnumerable<ClienteResumoDto>>(clientes), Times.Once);
+            result.Itens.Should().ContainSingle().Which.Nome.Should().Be("Empresa 2");
+            result.Total.Should().Be(4);
+            result.PaginaAtual.Should().Be(2);
+            result.TamanhoPagina.Should().Be(1);
+            _consultaRepositoryMock.Verify(
+                r => r.ObterTodosAsync("Empresa", 2, 1, CancellationToken.None),
+                Times.Once);
         }
 
         [Fact]
-        public async Task ObterTodosAsync_SemClientesCadastrados_DeveRetornarListaVazia()
+        public async Task ObterTodosAsync_SemResultados_DeveRetornarPaginaVaziaComMetadados()
         {
             // Arrange
-            var clientes = new List<Cliente>();
-            var dtos = new List<ClienteResumoDto>();
-
-            _repositoryMock.Setup(r => r.ObterTodosAsync()).ReturnsAsync(clientes);
-            _mapperMock.Setup(m => m.Map<IEnumerable<ClienteResumoDto>>(clientes)).Returns(dtos);
+            _consultaRepositoryMock
+                .Setup(r => r.ObterTodosAsync(null, 1, 10, CancellationToken.None))
+                .ReturnsAsync(((IReadOnlyList<ClienteResumoDto>)Array.Empty<ClienteResumoDto>(), 0));
 
             // Act
-            var result = await _service.ObterTodosAsync();
+            var result = await _service.ObterTodosAsync(null, 1, 10, CancellationToken.None);
 
             // Assert
-            result.Should().BeEmpty();
+            result.Itens.Should().BeEmpty();
+            result.Total.Should().Be(0);
+            result.PaginaAtual.Should().Be(1);
+            result.TamanhoPagina.Should().Be(10);
         }
 
         #endregion

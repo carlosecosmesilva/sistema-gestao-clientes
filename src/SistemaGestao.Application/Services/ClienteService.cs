@@ -41,6 +41,7 @@ namespace SistemaGestao.Application.Services
         public async Task<ClienteResultDto> CriarAsync(ClienteCreateDto dto)
         {
             var cliente = _mapper.Map<Cliente>(dto);
+            cliente.Logotipo = dto.Logotipo;
 
             // 2. Valida Regras de Domínio (FluentValidation)
             var validationResult = await _validator.ValidateAsync(cliente);
@@ -59,7 +60,7 @@ namespace SistemaGestao.Application.Services
 
         public async Task AtualizarAsync(ClienteDetalheDto dto)
         {
-            var clienteExistente = await _repository.ObterPorIdAsync(dto.Id) ?? throw new Exception("Cliente não encontrado.");
+            var clienteExistente = await _repository.ObterPorIdAsync(dto.Id) ?? throw new KeyNotFoundException("Cliente não encontrado.");
             var cliente = _mapper.Map<Cliente>(dto);
 
             if (dto.Logotipo == null || dto.Logotipo.Length == 0)

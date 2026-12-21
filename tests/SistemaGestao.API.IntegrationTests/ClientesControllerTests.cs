@@ -150,16 +150,16 @@ namespace SistemaGestao.API.IntegrationTests
 
             // Primeiro, criar um cliente
             var novoCliente = await CriarClienteAsync(token, "Empresa Teste GET", "testeget@empresa.com");
-            var clienteId = novoCliente.id;
+            var clienteId = novoCliente.Id;
 
             // Act
             var response = await _client.GetAsync($"/api/clientes/{clienteId}");
 
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.OK);
-            var resultado = await response.Content.ReadFromJsonAsync<dynamic>();
+            var resultado = await response.Content.ReadFromJsonAsync<ClienteDetalheDto>();
             resultado.Should().NotBeNull();
-            ((int)resultado.id).Should().Be(clienteId);
+            resultado!.Id.Should().Be(clienteId);
         }
 
         [Fact]
@@ -206,10 +206,10 @@ namespace SistemaGestao.API.IntegrationTests
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-            var resultado = await response.Content.ReadFromJsonAsync<dynamic>();
+            var resultado = await response.Content.ReadFromJsonAsync<ClienteResultDto>();
             resultado.Should().NotBeNull();
-            ((int)resultado.id).Should().BeGreaterThan(0);
-            ((string)resultado.nome).Should().Be("Empresa Teste Integração");
+            resultado!.Id.Should().BeGreaterThan(0);
+            resultado.Nome.Should().Be("Empresa Teste Integração");
         }
 
         [Fact]
@@ -285,7 +285,7 @@ namespace SistemaGestao.API.IntegrationTests
 
             // Criar cliente
             var novoCliente = await CriarClienteAsync(token, "Empresa Original", "original@teste.com");
-            var clienteId = novoCliente.id;
+            var clienteId = novoCliente.Id;
 
             // Preparar dados para atualização
             using var updateContent = new MultipartFormDataContent
@@ -334,7 +334,7 @@ namespace SistemaGestao.API.IntegrationTests
 
             // Criar cliente
             var novoCliente = await CriarClienteAsync(token, "Empresa Para Deletar", "deleta@teste.com");
-            var clienteId = novoCliente.id;
+            var clienteId = novoCliente.Id;
 
             // Act
             var response = await _client.DeleteAsync($"/api/clientes/{clienteId}");
@@ -404,7 +404,7 @@ namespace SistemaGestao.API.IntegrationTests
             return result.Token;
         }
 
-        private async Task<dynamic> CriarClienteAsync(string token, string nome, string email)
+        private async Task<ClienteResultDto> CriarClienteAsync(string token, string nome, string email)
         {
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -416,9 +416,13 @@ namespace SistemaGestao.API.IntegrationTests
 
             var response = await _client.PostAsync("/api/clientes", content);
             if (!response.IsSuccessStatusCode)
-                throw new Xunit.Sdk.XunitException($"Falha ao criar cliente: {response.StatusCode}");
+            {
+                var responseBody = await response.Content.ReadAsStringAsync();
+                throw new Xunit.Sdk.XunitException($"Falha ao criar cliente: {response.StatusCode}. {responseBody}");
+            }
 
-            return await response.Content.ReadFromJsonAsync<dynamic>();
+            return await response.Content.ReadFromJsonAsync<ClienteResultDto>()
+                ?? throw new Xunit.Sdk.XunitException("Resposta de criação de cliente inválida.");
         }
 
         public class TokenResponse

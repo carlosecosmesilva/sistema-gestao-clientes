@@ -139,6 +139,10 @@ namespace SistemaGestao.API.Controllers
                 await _service.AtualizarAsync(dto);
                 return NoContent();
             }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message });
@@ -153,8 +157,18 @@ namespace SistemaGestao.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            await _service.RemoverAsync(id);
-            return NoContent();
+            try
+            {
+                if (await _service.ObterPorIdAsync(id) is null)
+                    return NotFound();
+
+                await _service.RemoverAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
         }
     }
 

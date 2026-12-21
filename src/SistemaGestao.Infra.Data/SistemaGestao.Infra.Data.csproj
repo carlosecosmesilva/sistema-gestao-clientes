@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\SistemaGestao.Application\SistemaGestao.Application.csproj" />
     <ProjectReference Include="..\SistemaGestao.Domain\SistemaGestao.Domain.csproj" />
   </ItemGroup>
 

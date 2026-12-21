@@ -1,10 +1,16 @@
 ﻿using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.VisualStudio.TestPlatform.TestHost;
+using SistemaGestao.Application.DTOs;
+using SistemaGestao.Application.Repositories;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 
 namespace SistemaGestao.API.IntegrationTests
 {
@@ -79,8 +85,56 @@ namespace SistemaGestao.API.IntegrationTests
 
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.OK);
-            var content = await response.Content.ReadAsStringAsync();
-            content.Should().NotBeNullOrEmpty();
+            using var content = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            content.RootElement.GetProperty("paginaAtual").GetInt32().Should().Be(1);
+            content.RootElement.GetProperty("tamanhoPagina").GetInt32().Should().Be(10);
+            content.RootElement.GetProperty("itens").GetArrayLength().Should().BeLessThanOrEqualTo(10);
+        }
+
+        [Fact]
+        public async Task GetClientes_ComFiltroENovaPagina_DeveRetornarItensEMetadadosFiltrados()
+        {
+            // Arrange
+            using var testFactory = factory.WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IClienteConsultaRepository>();
+                    services.AddScoped<IClienteConsultaRepository, ClienteConsultaRepositoryDeTeste>();
+                });
+            });
+            using var client = testFactory.CreateClient();
+            var token = await ObterTokenAsync();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            // Act
+            var response = await client.GetAsync("/api/clientes?nome=Empresa&page=2&pageSize=1");
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            using var content = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var resultado = content.RootElement;
+            resultado.GetProperty("total").GetInt32().Should().Be(3);
+            resultado.GetProperty("paginaAtual").GetInt32().Should().Be(2);
+            resultado.GetProperty("tamanhoPagina").GetInt32().Should().Be(1);
+
+            var itens = resultado.GetProperty("itens");
+            itens.GetArrayLength().Should().Be(1);
+            itens[0].GetProperty("nome").GetString().Should().Be("Empresa 2");
+        }
+
+        [Fact]
+        public async Task GetClientes_ComParametrosDePaginacaoInvalidos_DeveRetornarBadRequest()
+        {
+            // Arrange
+            var token = await ObterTokenAsync();
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            // Act
+            var response = await _client.GetAsync("/api/clientes?page=0&pageSize=0");
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
         #endregion
@@ -320,6 +374,25 @@ namespace SistemaGestao.API.IntegrationTests
         #endregion
 
         #region Métodos Auxiliares
+
+        private sealed class ClienteConsultaRepositoryDeTeste : IClienteConsultaRepository
+        {
+            public Task<(IReadOnlyList<ClienteResumoDto> Itens, int Total)> ObterTodosAsync(
+                string? nome,
+                int page,
+                int pageSize,
+                CancellationToken cancellationToken)
+            {
+                if (nome != "Empresa" || page != 2 || pageSize != 1)
+                    throw new Xunit.Sdk.XunitException("Os parâmetros de filtro e paginação não foram propagados.");
+
+                IReadOnlyList<ClienteResumoDto> itens =
+                [
+                    new ClienteResumoDto { Id = 2, Nome = "Empresa 2", Email = "empresa2@teste.com" }
+                ];
+                return Task.FromResult((itens, 3));
+            }
+        }
 
         private async Task<string> ObterTokenAsync()
         {

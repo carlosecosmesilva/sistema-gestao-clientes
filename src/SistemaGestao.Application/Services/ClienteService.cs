@@ -1,24 +1,35 @@
 using AutoMapper;
 using FluentValidation;
 using SistemaGestao.Application.DTOs;
+using SistemaGestao.Application.Repositories;
 using SistemaGestao.Domain.Entities;
 using SistemaGestao.Domain.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SistemaGestao.Application.Services
 {
-    public class ClienteService(IClienteRepository repository, IMapper mapper, IValidator<Cliente> validator) : IClienteService
+    public class ClienteService(
+        IClienteRepository repository,
+        IClienteConsultaRepository consultaRepository,
+        IMapper mapper,
+        IValidator<Cliente> validator) : IClienteService
     {
         private readonly IClienteRepository _repository = repository;
+        private readonly IClienteConsultaRepository _consultaRepository = consultaRepository;
         private readonly IMapper _mapper = mapper;
         private readonly IValidator<Cliente> _validator = validator;
 
-        public async Task<IEnumerable<ClienteResumoDto>> ObterTodosAsync()
+        public async Task<PaginacaoResultadoDto<ClienteResumoDto>> ObterTodosAsync(
+            string? nome,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken)
         {
-            var clientes = await _repository.ObterTodosAsync();
-            return _mapper.Map<IEnumerable<ClienteResumoDto>>(clientes);
+            var (itens, total) = await _consultaRepository.ObterTodosAsync(nome, page, pageSize, cancellationToken);
+            return new PaginacaoResultadoDto<ClienteResumoDto>(itens, total, page, pageSize);
         }
 
         public async Task<ClienteDetalheDto> ObterPorIdAsync(int id)

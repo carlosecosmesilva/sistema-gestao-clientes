@@ -171,15 +171,25 @@
                     ],
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
+                        "header": [],
                         "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nome\": \"Empresa Exemplo LTDA\",\n  \"email\": \"contato@empresaexemplo.com.br\",\n  \"logotipo\": null,\n  \"logradouros\": [\n    {\n      \"logradouro\": \"Rua das Flores\",\n      \"numero\": \"123\",\n      \"complemento\": \"Sala 101\",\n      \"bairro\": \"Centro\",\n      \"cidade\": \"São Paulo\",\n      \"estado\": \"SP\",\n      \"cep\": \"01234-567\"\n    },\n    {\n      \"logradouro\": \"Avenida Paulista\",\n      \"numero\": \"1000\",\n      \"complemento\": \"Andar 10\",\n      \"bairro\": \"Bela Vista\",\n      \"cidade\": \"São Paulo\",\n      \"estado\": \"SP\",\n      \"cep\": \"01310-100\"\n    }\n  ]\n}"
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "Nome", "value": "Empresa Exemplo LTDA", "type": "text" },
+                                { "key": "Email", "value": "contato@empresaexemplo.com.br", "type": "text" },
+                                { "key": "Logradouros[0].Endereco", "value": "Rua das Flores, 123", "type": "text" },
+                                { "key": "Logradouros[0].Complemento", "value": "Sala 101", "type": "text" },
+                                { "key": "Logradouros[0].Bairro", "value": "Centro", "type": "text" },
+                                { "key": "Logradouros[0].Cidade", "value": "São Paulo", "type": "text" },
+                                { "key": "Logradouros[0].Estado", "value": "SP", "type": "text" },
+                                { "key": "Logradouros[0].CEP", "value": "01234-567", "type": "text" },
+                                { "key": "Logradouros[1].Endereco", "value": "Avenida Paulista, 1000", "type": "text" },
+                                { "key": "Logradouros[1].Complemento", "value": "Andar 10", "type": "text" },
+                                { "key": "Logradouros[1].Bairro", "value": "Bela Vista", "type": "text" },
+                                { "key": "Logradouros[1].Cidade", "value": "São Paulo", "type": "text" },
+                                { "key": "Logradouros[1].Estado", "value": "SP", "type": "text" },
+                                { "key": "Logradouros[1].CEP", "value": "01310-100", "type": "text" }
+                            ]
                         },
                         "url": {
                             "raw": "{{base_url}}/api/clientes",
@@ -199,15 +209,19 @@
                     "name": "Atualizar Cliente",
                     "request": {
                         "method": "PUT",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
+                        "header": [],
                         "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nome\": \"Empresa Exemplo LTDA - Atualizada\",\n  \"email\": \"contato@empresaexemplo.com.br\",\n  \"logotipo\": null,\n  \"logradouros\": [\n    {\n      \"logradouro\": \"Rua das Flores\",\n      \"numero\": \"123\",\n      \"complemento\": \"Sala 102\",\n      \"bairro\": \"Centro\",\n      \"cidade\": \"São Paulo\",\n      \"estado\": \"SP\",\n      \"cep\": \"01234-567\"\n    }\n  ]\n}"
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "Nome", "value": "Empresa Exemplo LTDA - Atualizada", "type": "text" },
+                                { "key": "Email", "value": "contato@empresaexemplo.com.br", "type": "text" },
+                                { "key": "Logradouros[0].Endereco", "value": "Rua das Flores, 123", "type": "text" },
+                                { "key": "Logradouros[0].Complemento", "value": "Sala 102", "type": "text" },
+                                { "key": "Logradouros[0].Bairro", "value": "Centro", "type": "text" },
+                                { "key": "Logradouros[0].Cidade", "value": "São Paulo", "type": "text" },
+                                { "key": "Logradouros[0].Estado", "value": "SP", "type": "text" },
+                                { "key": "Logradouros[0].CEP", "value": "01234-567", "type": "text" }
+                            ]
                         },
                         "url": {
                             "raw": "{{base_url}}/api/clientes/{{cliente_id}}",
@@ -313,15 +327,13 @@
                     "name": "Criar Cliente Sem Endereço (Validação)",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
+                        "header": [],
                         "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nome\": \"Empresa Teste\",\n  \"email\": \"teste@empresa.com\",\n  \"logradouros\": []\n}"
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "Nome", "value": "Empresa Teste", "type": "text" },
+                                { "key": "Email", "value": "teste@empresa.com", "type": "text" }
+                            ]
                         },
                         "url": {
                             "raw": "{{base_url}}/api/clientes",
@@ -341,15 +353,18 @@
                     "name": "Criar Cliente Email Duplicado (Validação)",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
+                        "header": [],
                         "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nome\": \"Outra Empresa\",\n  \"email\": \"contato@empresaexemplo.com.br\",\n  \"logradouros\": [\n    {\n      \"logradouro\": \"Rua Teste\",\n      \"numero\": \"1\",\n      \"bairro\": \"Centro\",\n      \"cidade\": \"São Paulo\",\n      \"estado\": \"SP\",\n      \"cep\": \"01234-567\"\n    }\n  ]\n}"
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "Nome", "value": "Outra Empresa", "type": "text" },
+                                { "key": "Email", "value": "contato@empresaexemplo.com.br", "type": "text" },
+                                { "key": "Logradouros[0].Endereco", "value": "Rua Teste, 1", "type": "text" },
+                                { "key": "Logradouros[0].Bairro", "value": "Centro", "type": "text" },
+                                { "key": "Logradouros[0].Cidade", "value": "São Paulo", "type": "text" },
+                                { "key": "Logradouros[0].Estado", "value": "SP", "type": "text" },
+                                { "key": "Logradouros[0].CEP", "value": "01234-567", "type": "text" }
+                            ]
                         },
                         "url": {
                             "raw": "{{base_url}}/api/clientes",
@@ -369,15 +384,18 @@
                     "name": "Criar Cliente Email Inválido (Validação)",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
+                        "header": [],
                         "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"nome\": \"Empresa Teste Email\",\n  \"email\": \"email-invalido\",\n  \"logradouros\": [\n    {\n      \"logradouro\": \"Rua Teste\",\n      \"numero\": \"1\",\n      \"bairro\": \"Centro\",\n      \"cidade\": \"São Paulo\",\n      \"estado\": \"SP\",\n      \"cep\": \"01234-567\"\n    }\n  ]\n}"
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "Nome", "value": "Empresa Teste Email", "type": "text" },
+                                { "key": "Email", "value": "email-invalido", "type": "text" },
+                                { "key": "Logradouros[0].Endereco", "value": "Rua Teste, 1", "type": "text" },
+                                { "key": "Logradouros[0].Bairro", "value": "Centro", "type": "text" },
+                                { "key": "Logradouros[0].Cidade", "value": "São Paulo", "type": "text" },
+                                { "key": "Logradouros[0].Estado", "value": "SP", "type": "text" },
+                                { "key": "Logradouros[0].CEP", "value": "01234-567", "type": "text" }
+                            ]
                         },
                         "url": {
                             "raw": "{{base_url}}/api/clientes",

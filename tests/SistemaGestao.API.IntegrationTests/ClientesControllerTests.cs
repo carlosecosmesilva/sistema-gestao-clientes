@@ -149,7 +149,10 @@ namespace SistemaGestao.API.IntegrationTests
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             // Primeiro, criar um cliente
-            var novoCliente = await CriarClienteAsync(token, "Empresa Teste GET", "testeget@empresa.com");
+            var novoCliente = await CriarClienteAsync(
+                token,
+                "Empresa Teste GET",
+                $"testeget-{Guid.NewGuid():N}@empresa.com");
             var clienteId = novoCliente.Id;
 
             // Act
@@ -186,12 +189,13 @@ namespace SistemaGestao.API.IntegrationTests
             // Arrange
             var token = await ObterTokenAsync();
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var email = $"suporte-{Guid.NewGuid():N}@testeintegracao.com";
 
             // Preparar dados do formulário (Multipart)
             using var content = new MultipartFormDataContent
             {
                 { new StringContent("Empresa Teste Integração"), "Nome" },
-                { new StringContent("suporte@testeintegracao.com"), "Email" }
+                { new StringContent(email), "Email" }
             };
 
             // Simulação do arquivo de imagem (Logotipo)
@@ -210,6 +214,56 @@ namespace SistemaGestao.API.IntegrationTests
             resultado.Should().NotBeNull();
             resultado!.Id.Should().BeGreaterThan(0);
             resultado.Nome.Should().Be("Empresa Teste Integração");
+        }
+
+        [Fact]
+        public async Task CriarEAtualizarCliente_ComEnderecoEComplemento_DevePreservarContratoDoLogradouro()
+        {
+            var token = await ObterTokenAsync();
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var email = $"logradouro-{Guid.NewGuid():N}@teste.com";
+
+            using var createContent = new MultipartFormDataContent
+            {
+                { new StringContent("Empresa Teste Logradouro"), "Nome" },
+                { new StringContent(email), "Email" },
+                { new StringContent("Rua das Flores, 123"), "Logradouros[0].Endereco" },
+                { new StringContent("Sala 101"), "Logradouros[0].Complemento" },
+                { new StringContent("Centro"), "Logradouros[0].Bairro" },
+                { new StringContent("São Paulo"), "Logradouros[0].Cidade" },
+                { new StringContent("SP"), "Logradouros[0].Estado" },
+                { new StringContent("01234-567"), "Logradouros[0].CEP" }
+            };
+
+            var createResponse = await _client.PostAsync("/api/clientes", createContent);
+            createResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+            var created = await createResponse.Content.ReadFromJsonAsync<ClienteResultDto>();
+            created.Should().NotBeNull();
+
+            using var updateContent = new MultipartFormDataContent
+            {
+                { new StringContent("Empresa Teste Logradouro Atualizada"), "Nome" },
+                { new StringContent(email), "Email" },
+                { new StringContent("Avenida Paulista, 1000"), "Logradouros[0].Endereco" },
+                { new StringContent("Andar 10"), "Logradouros[0].Complemento" },
+                { new StringContent("Bela Vista"), "Logradouros[0].Bairro" },
+                { new StringContent("São Paulo"), "Logradouros[0].Cidade" },
+                { new StringContent("SP"), "Logradouros[0].Estado" },
+                { new StringContent("01310-100"), "Logradouros[0].CEP" }
+            };
+
+            var updateResponse = await _client.PutAsync(
+                $"/api/clientes/{created!.Id}",
+                updateContent);
+            updateResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+            var getResponse = await _client.GetAsync($"/api/clientes/{created.Id}");
+            getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            var cliente = await getResponse.Content.ReadFromJsonAsync<ClienteDetalheDto>();
+            cliente.Should().NotBeNull();
+            var logradouro = cliente!.Logradouros.Should().ContainSingle().Subject;
+            logradouro.Endereco.Should().Be("Avenida Paulista, 1000");
+            logradouro.Complemento.Should().Be("Andar 10");
         }
 
         [Fact]
@@ -234,7 +288,7 @@ namespace SistemaGestao.API.IntegrationTests
             // Arrange
             var token = await ObterTokenAsync();
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            var emailDuplicado = "duplicado@teste.com";
+            var emailDuplicado = $"duplicado-{Guid.NewGuid():N}@teste.com";
 
             // Criar primeiro cliente
             await CriarClienteAsync(token, "Empresa 1", emailDuplicado);
@@ -284,14 +338,18 @@ namespace SistemaGestao.API.IntegrationTests
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             // Criar cliente
-            var novoCliente = await CriarClienteAsync(token, "Empresa Original", "original@teste.com");
+            var novoCliente = await CriarClienteAsync(
+                token,
+                "Empresa Original",
+                $"original-{Guid.NewGuid():N}@teste.com");
             var clienteId = novoCliente.Id;
+            var emailAtualizado = $"atualizada-{Guid.NewGuid():N}@teste.com";
 
             // Preparar dados para atualização
             using var updateContent = new MultipartFormDataContent
             {
                 { new StringContent("Empresa Atualizada"), "Nome" },
-                { new StringContent("atualizada@teste.com"), "Email" }
+                { new StringContent(emailAtualizado), "Email" }
             };
 
             // Act
@@ -333,7 +391,10 @@ namespace SistemaGestao.API.IntegrationTests
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             // Criar cliente
-            var novoCliente = await CriarClienteAsync(token, "Empresa Para Deletar", "deleta@teste.com");
+            var novoCliente = await CriarClienteAsync(
+                token,
+                "Empresa Para Deletar",
+                $"deleta-{Guid.NewGuid():N}@teste.com");
             var clienteId = novoCliente.Id;
 
             // Act

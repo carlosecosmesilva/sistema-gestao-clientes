@@ -50,6 +50,8 @@ PRINT 'Tabela Clientes criada com sucesso.';
 END
 GO
     -- 3. Criação da Tabela Logradouros
+    -- Contrato: Endereco contém o logradouro e o número quando informado;
+    -- Complemento é opcional. Não existe uma coluna Numero separada.
     IF NOT EXISTS (
         SELECT
             *
@@ -142,10 +144,11 @@ WHERE
 END
 GO
     -- SP: Adicionar Logradouro (Caso precise adicionar individualmente)
+    -- Recebe o mesmo contrato da tabela: Endereco e Complemento opcional.
     CREATE
     OR ALTER PROCEDURE sp_AdicionarLogradouro @ClienteId INT,
     @Endereco VARCHAR(200),
-    @Complemento VARCHAR(100),
+    @Complemento VARCHAR(100) = NULL,
     @Bairro VARCHAR(50),
     @Cidade VARCHAR(50),
     @Estado CHAR(2),

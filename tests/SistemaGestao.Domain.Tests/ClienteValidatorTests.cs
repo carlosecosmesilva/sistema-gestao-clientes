@@ -171,6 +171,30 @@ namespace SistemaGestao.Domain.Tests
         }
 
         [Fact]
+        public void Validar_ClienteComEnderecoENumeroNoCampoEndereco_DeveSerValido()
+        {
+            var cliente = new Cliente("Empresa Exemplo", "contato@exemplo.com")
+            {
+                Logradouros =
+                [
+                    new Logradouro
+                    {
+                        Endereco = "Rua das Flores, 123",
+                        Complemento = "Sala 101",
+                        Bairro = "Centro",
+                        Cidade = "São Paulo",
+                        Estado = "SP",
+                        CEP = "01234-567"
+                    }
+                ]
+            };
+
+            var result = _validator.Validate(cliente);
+
+            result.IsValid.Should().BeTrue();
+        }
+
+        [Fact]
         public void Validar_ClienteComNomeComNumeros_DeveSerValido()
         {
             // Arrange

@@ -10,9 +10,9 @@ Content-Type: application/json
   "password": "admin"
 }
 
-### 2. Listar Clientes (COM autenticação)
+### 2. Listar Clientes por nome com paginação (COM autenticação)
 # Copie o token acima e cole no lugar de SEU_TOKEN_AQUI
-GET {{SistemaGestao.API_HostAddress}}/api/clientes
+GET {{SistemaGestao.API_HostAddress}}/api/clientes?nome=Empresa&page=1&pageSize=10
 Authorization: Bearer SEU_TOKEN_AQUI
 
 ### 3. Obter Cliente por ID

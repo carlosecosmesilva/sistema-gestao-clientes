@@ -22,19 +22,32 @@ namespace SistemaGestao.Web.Services
         public async Task<List<ClienteViewModel>> ObterTodos()
         {
             AdicionarToken();
-            var response = await _httpClient.GetAsync("clientes");
-            if (!response.IsSuccessStatusCode) return new List<ClienteViewModel>();
+            const int tamanhoPagina = 100;
+            var clientes = new List<ClienteViewModel>();
+            var pagina = 1;
+            var total = 0;
 
-            var clientes = await response.Content.ReadFromJsonAsync<List<ClienteViewModel>>();
-
-            // Converte bytes para Base64 para exibição
-            foreach (var cliente in clientes ?? [])
+            do
             {
-                if (cliente.LogotipoBytes != null && cliente.LogotipoBytes.Length > 0)
-                    cliente.LogotipoBase64 = Convert.ToBase64String(cliente.LogotipoBytes);
-            }
+                var response = await _httpClient.GetAsync($"clientes?page={pagina}&pageSize={tamanhoPagina}");
+                if (!response.IsSuccessStatusCode) return new List<ClienteViewModel>();
 
-            return clientes ?? [];
+                var resultado = await response.Content.ReadFromJsonAsync<ResultadoPaginado<ClienteViewModel>>();
+                if (resultado is null) return new List<ClienteViewModel>();
+                if (resultado.Itens.Count == 0) break;
+
+                foreach (var cliente in resultado.Itens)
+                {
+                    if (cliente.LogotipoBytes != null && cliente.LogotipoBytes.Length > 0)
+                        cliente.LogotipoBase64 = Convert.ToBase64String(cliente.LogotipoBytes);
+                }
+
+                clientes.AddRange(resultado.Itens);
+                total = resultado.Total;
+                pagina++;
+            } while (clientes.Count < total);
+
+            return clientes;
         }
 
         public async Task<ClienteViewModel?> ObterPorId(int id)
@@ -144,6 +157,12 @@ namespace SistemaGestao.Web.Services
             AdicionarToken();
             var response = await _httpClient.DeleteAsync($"clientes/{id}");
             return response.IsSuccessStatusCode;
+        }
+
+        private sealed class ResultadoPaginado<T>
+        {
+            public List<T> Itens { get; set; } = [];
+            public int Total { get; set; }
         }
     }
 }

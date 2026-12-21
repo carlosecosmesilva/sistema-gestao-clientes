@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaGestao.Application.DTOs;
 using SistemaGestao.Application.Services;
 using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
 
 namespace SistemaGestao.API.Controllers
 {
@@ -13,14 +14,21 @@ namespace SistemaGestao.API.Controllers
         private readonly IClienteService _service = service;
 
         /// <summary>
-        /// Retorna todos os clientes cadastrados.
+        /// Retorna uma página de clientes, com filtro opcional por nome.
         /// </summary>
-        /// <returns>Lista de clientes sem os dados do logotipo.</returns>
+        /// <param name="nome">Filtro parcial pelo nome do cliente.</param>
+        /// <param name="page">Número da página, começando em 1.</param>
+        /// <param name="pageSize">Quantidade de itens por página.</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Clientes da página solicitada e seus metadados.</returns>
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(
+            CancellationToken cancellationToken,
+            [FromQuery] string? nome = null,
+            [FromQuery, Range(1, int.MaxValue)] int page = 1,
+            [FromQuery, Range(1, int.MaxValue)] int pageSize = 10)
         {
-            // Retorna DTO Leve (sem imagem) -> Rápido
-            var clientes = await _service.ObterTodosAsync();
+            var clientes = await _service.ObterTodosAsync(nome, page, pageSize, cancellationToken);
             return Ok(clientes);
         }
 
@@ -131,6 +139,10 @@ namespace SistemaGestao.API.Controllers
                 await _service.AtualizarAsync(dto);
                 return NoContent();
             }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
             catch (Exception ex)
             {
                 return BadRequest(new { message = ex.Message });
@@ -145,8 +157,18 @@ namespace SistemaGestao.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            await _service.RemoverAsync(id);
-            return NoContent();
+            try
+            {
+                if (await _service.ObterPorIdAsync(id) is null)
+                    return NotFound();
+
+                await _service.RemoverAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
         }
     }
 

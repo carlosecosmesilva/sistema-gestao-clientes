@@ -92,16 +92,30 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{base_url}}/api/clientes",
+                            "raw": "{{base_url}}/api/clientes?nome=Empresa&page=1&pageSize=10",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
                                 "clientes"
+                            ],
+                            "query": [
+                                {
+                                    "key": "nome",
+                                    "value": "Empresa"
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "pageSize",
+                                    "value": "10"
+                                }
                             ]
                         },
-                        "description": "Retorna a lista resumida de todos os clientes cadastrados"
+                        "description": "Retorna os clientes filtrados opcionalmente por nome e paginados. page e pageSize assumem 1 e 10 quando omitidos."
                     },
                     "response": []
                 },

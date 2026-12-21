@@ -3,6 +3,7 @@ using SistemaGestao.Application.DTOs;
 using SistemaGestao.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace SistemaGestao.API.Controllers
 {
@@ -11,6 +12,7 @@ namespace SistemaGestao.API.Controllers
     [ApiController]
     public class ClientesController(IClienteService service) : ControllerBase
     {
+        private const long TamanhoMaximoLogotipo = 5 * 1024 * 1024;
         private readonly IClienteService _service = service;
 
         /// <summary>
@@ -54,6 +56,7 @@ namespace SistemaGestao.API.Controllers
         public async Task<IActionResult> Create([FromForm] ClienteUploadModel model)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (ValidarLogotipo(model.Logotipo) is { } erroLogotipo) return erroLogotipo;
 
             var dto = new ClienteCreateDto
             {
@@ -104,6 +107,8 @@ namespace SistemaGestao.API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromForm] ClienteUploadModel model)
         {
+            if (ValidarLogotipo(model.Logotipo) is { } erroLogotipo) return erroLogotipo;
+
             var dto = new ClienteDetalheDto
             {
                 Id = id,
@@ -147,6 +152,83 @@ namespace SistemaGestao.API.Controllers
             {
                 return BadRequest(new { message = ex.Message });
             }
+        }
+
+        /// <summary>
+        /// Envia um logotipo para um cliente existente.
+        /// </summary>
+        /// <param name="id">ID do cliente.</param>
+        /// <param name="logotipo">Arquivo PNG, JPG ou JPEG de até 5 MB.</param>
+        /// <returns>Retorna NoContent em caso de sucesso.</returns>
+        [HttpPost("{id}/logotipo")]
+        public async Task<IActionResult> UploadLogotipo(
+            int id,
+            [FromForm(Name = "logotipo")] IFormFile? logotipo)
+        {
+            if (ValidarLogotipo(logotipo, obrigatorio: true) is { } erroLogotipo) return erroLogotipo;
+
+            var cliente = await _service.ObterPorIdAsync(id);
+            if (cliente == null) return NotFound();
+
+            using var ms = new MemoryStream();
+            await logotipo!.CopyToAsync(ms, HttpContext.RequestAborted);
+            cliente.Logotipo = ms.ToArray();
+
+            try
+            {
+                await _service.AtualizarAsync(cliente);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Retorna o logotipo de um cliente.
+        /// </summary>
+        /// <param name="id">ID do cliente.</param>
+        /// <returns>O arquivo do logotipo ou NotFound se o cliente ou logotipo não existir.</returns>
+        [HttpGet("{id}/logotipo")]
+        public async Task<IActionResult> DownloadLogotipo(int id)
+        {
+            var cliente = await _service.ObterPorIdAsync(id);
+            if (cliente == null || cliente.Logotipo == null || cliente.Logotipo.Length == 0)
+                return NotFound();
+
+            return File(cliente.Logotipo, "application/octet-stream");
+        }
+
+        private static IActionResult? ValidarLogotipo(IFormFile? logotipo, bool obrigatorio = false)
+        {
+            if (logotipo == null)
+            {
+                return obrigatorio
+                    ? new BadRequestObjectResult(new { message = "O arquivo de logotipo é obrigatório." })
+                    : null;
+            }
+
+            if (logotipo.Length == 0)
+                return new BadRequestObjectResult(new { message = "O arquivo de logotipo não pode estar vazio." });
+
+            if (logotipo.Length > TamanhoMaximoLogotipo)
+                return new BadRequestObjectResult(new { message = "O logotipo deve ter no máximo 5 MB." });
+
+            var extensao = Path.GetExtension(logotipo.FileName);
+            if (!extensao.Equals(".png", StringComparison.OrdinalIgnoreCase)
+                && !extensao.Equals(".jpg", StringComparison.OrdinalIgnoreCase)
+                && !extensao.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                return new BadRequestObjectResult(
+                    new { message = "Formato de logotipo inválido. Envie um arquivo PNG, JPG ou JPEG." });
+            }
+
+            return null;
         }
 
         /// <summary>

@@ -34,4 +34,20 @@ Content-Disposition: form-data; name="Email"
 teste@empresa.com
 ------WebKitFormBoundary--
 
+### 5. Upload de Logotipo (PNG, JPG ou JPEG; máximo de 5 MB)
+POST {{SistemaGestao.API_HostAddress}}/api/clientes/1/logotipo
+# Informe o token JWT obtido no login no cabeçalho Authorization: Bearer.
+Content-Type: multipart/form-data; boundary=----LogotipoBoundary
+
+------LogotipoBoundary
+Content-Disposition: form-data; name="logotipo"; filename="logo.png"
+Content-Type: image/png
+
+< ./logo.png
+------LogotipoBoundary--
+
+### 6. Download de Logotipo (404 se cliente ou logotipo não existir)
+GET {{SistemaGestao.API_HostAddress}}/api/clientes/1/logotipo
+# Informe o token JWT obtido no login no cabeçalho Authorization: Bearer.
+
 ###

@@ -45,13 +45,29 @@ Para executar o projeto localmente, siga os passos abaixo:
 ### 1. Pré-requisitos
 
 - SDK do .NET 6.0 ou superior.
-- SQL Server (Instância local ou container Docker).
+- Docker Engine com Docker Compose, para executar o banco em container.
 
 ### 2. Configuração do Banco de Dados
 
-Antes de iniciar a aplicação, é necessário criar a estrutura do banco de dados e as Stored Procedures obrigatórias.
-Execute o script localizado em:
-`docs/setup_banco.sql`
+Copie `.env.example` para `.env` e defina uma senha forte para `MSSQL_SA_PASSWORD`:
+
+```bash
+cp .env.example .env
+```
+
+Inicie o SQL Server 2022 e aguarde a execução automática do script de criação do banco:
+
+```bash
+docker compose up -d
+```
+
+O serviço `sqlserver-init` executa `docs/setup_banco.sql` assim que o banco estiver saudável. A connection string local é:
+
+```text
+Server=localhost,1433;Database=SistemaGestaoDB;User Id=sa;Password=<MSSQL_SA_PASSWORD>;TrustServerCertificate=True;Encrypt=False;
+```
+
+Substitua `<MSSQL_SA_PASSWORD>` pelo valor definido no arquivo `.env`.
 
 ### 3. Execução da API
 
